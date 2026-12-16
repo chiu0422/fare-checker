@@ -1,0 +1,424 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>港鐵車費快查</title>
+  <style>
+    :root {
+      font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
+      color: #18253b;
+      background: #f4f7fb;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; padding: 32px 16px; }
+    .wrap { max-width: 650px; margin: auto; }
+    .title { font-size: 27px; font-weight: 850; letter-spacing: -0.5px; }
+    .muted { color: #6d7890; font-size: 13px; }
+    .card {
+      background: #fff;
+      border: 1px solid #e3e8f1;
+      border-radius: 22px;
+      padding: 24px;
+      margin-top: 20px;
+      box-shadow: 0 5px 25px #18253b08;
+    }
+    .status {
+      padding: 12px 14px;
+      border-radius: 12px;
+      background: #f0f4fb;
+      font-size: 14px;
+      line-height: 1.6;
+    }
+    .ok { background: #e9f8f2; color: #086548; }
+    .err { background: #fff2ee; color: #9d4027; }
+    .warn { background: #fff8e6; color: #79570d; }
+    label {
+      font-weight: 750;
+      display: block;
+      margin: 18px 0 9px;
+      font-size: 14px;
+    }
+    select {
+      width: 100%;
+      padding: 16px 14px;
+      border-radius: 12px;
+      border: 1px solid #cfd7e4;
+      font-size: 17px;
+      background: #fff;
+      outline: none;
+    }
+    select:focus {
+      border-color: #2675d5;
+      box-shadow: 0 0 0 3px #2675d51b;
+    }
+    .row { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+    .swap {
+      border: 1px solid #cbd4e2;
+      background: #fff;
+      color: #274d81;
+      border-radius: 12px;
+      padding: 9px 14px;
+      cursor: pointer;
+      margin-top: 14px;
+    }
+    button { font: inherit; }
+    button:disabled { opacity: 0.55; cursor: not-allowed; }
+    .tabs { display: flex; gap: 8px; margin-top: 22px; }
+    .tab {
+      border: 1px solid #d9e0ed;
+      border-radius: 10px;
+      padding: 11px 13px;
+      cursor: pointer;
+      background: #fff;
+      flex: 1;
+    }
+    .tab.sel {
+      background: #e9f2ff;
+      color: #1457ae;
+      border-color: #8ebaff;
+      font-weight: 750;
+    }
+    .result {
+      text-align: center;
+      padding: 28px 12px 18px;
+      border-radius: 17px;
+      background: #f6f9fe;
+      margin-top: 20px;
+    }
+    .fare { font-size: 48px; font-weight: 850; letter-spacing: -2px; }
+    .route { font-size: 14px; color: #63718a; margin-bottom: 10px; }
+    .copy {
+      background: #176bd2;
+      color: #fff;
+      border: 0;
+      border-radius: 11px;
+      padding: 13px 22px;
+      cursor: pointer;
+      font-weight: 700;
+    }
+    .footer { line-height: 1.8; margin-top: 19px; }
+    .secondary {
+      padding: 10px 12px;
+      border: 1px solid #cad5e4;
+      border-radius: 10px;
+      background: #fff;
+      cursor: pointer;
+      color: #2d517e;
+    }
+    a { color: #176bd2; }
+    @media (max-width: 420px) {
+      .card { padding: 17px; }
+      .fare { font-size: 41px; }
+    }
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <div class="title">🚇 港鐵車費快查</div>
+    <div class="muted">適合公司交通費報銷 · 英文排序站名選單 · 自動同步港鐵官方票價數據</div>
+
+    <section class="card">
+      <div id="status" class="status">⏳ 正在載入港鐵官方車費數據……</div>
+      <div class="row" style="margin-top: 7px">
+        <button class="secondary" id="reload" type="button">↻ 重新讀取票價</button>
+        <span class="muted" id="count"></span>
+      </div>
+
+      <label for="from">起點站 From</label>
+      <select id="from" aria-label="選擇起點站">
+        <option value="">請選擇起點站</option>
+      </select>
+
+      <button id="swap" class="swap" type="button">⇅ 交換起點及終點</button>
+
+      <label for="to">終點站 To</label>
+      <select id="to" aria-label="選擇終點站">
+        <option value="">請選擇終點站</option>
+      </select>
+
+      <div class="tabs" role="tablist" aria-label="票種選擇">
+        <button class="tab sel" type="button" data-type="OCT_ADT_FARE">成人八達通</button>
+        <button class="tab" type="button" data-type="SINGLE_ADT_FARE">成人單程票</button>
+      </div>
+
+      <div class="result">
+        <div class="route" id="route">請選擇起點及終點</div>
+        <div id="fare" class="fare">—</div>
+        <div id="info" class="muted">車費只顯示港鐵官方數據</div>
+        <button class="copy" id="copy" type="button" style="margin-top: 16px" disabled>複製車費</button>
+      </div>
+
+      <div class="footer muted">
+        數據來源：<a href="https://opendata.mtr.com.hk/data/mtr_lines_fares.csv" target="_blank" rel="noopener">港鐵官方開放數據（車費 CSV）</a>。
+        本網站由 GitHub Actions 定期向港鐵官網同步最新票價；如遇網絡異常，會改用瀏覽器快取並清楚標示日期。
+        部分優惠、免費轉乘及個別票務安排未計算。此版本不包括機場快綫及輕鐵。報銷前請以港鐵官方資料核實實際金額。
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const CSV_URL = './data/mtr_lines_fares.csv';
+    const META_URL = './data/meta.json';
+    const CACHE_KEY = 'mtr_fare_cache_v2';
+
+    const CN = {
+      Central: '中環', Admiralty: '金鐘', 'Wan Chai': '灣仔', 'Causeway Bay': '銅鑼灣',
+      'Tin Hau': '天后', 'Fortress Hill': '炮台山', 'North Point': '北角', 'Quarry Bay': '鰂魚涌',
+      'Tai Koo': '太古', 'Sai Wan Ho': '西灣河', 'Shau Kei Wan': '筲箕灣', 'Heng Fa Chuen': '杏花邨',
+      'Chai Wan': '柴灣', 'Sheung Wan': '上環', 'Sai Ying Pun': '西營盤', HKU: '香港大學',
+      'Kennedy Town': '堅尼地城', 'Ocean Park': '海洋公園', 'Wong Chuk Hang': '黃竹坑',
+      'Lei Tung': '利東', 'South Horizons': '海怡半島', 'Tsim Sha Tsui': '尖沙咀', Jordan: '佐敦',
+      'Yau Ma Tei': '油麻地', 'Mong Kok': '旺角', 'Prince Edward': '太子', 'Sham Shui Po': '深水埗',
+      'Cheung Sha Wan': '長沙灣', 'Lai Chi Kok': '荔枝角', 'Mei Foo': '美孚', 'Lai King': '荔景',
+      'Kwai Fong': '葵芳', 'Kwai Hing': '葵興', 'Tai Wo Hau': '大窩口', 'Tsuen Wan': '荃灣',
+      Whampoa: '黃埔', 'Ho Man Tin': '何文田', 'Shek Kip Mei': '石硤尾', 'Kowloon Tong': '九龍塘',
+      'Lok Fu': '樂富', 'Wong Tai Sin': '黃大仙', 'Diamond Hill': '鑽石山', 'Choi Hung': '彩虹',
+      'Kowloon Bay': '九龍灣', 'Ngau Tau Kok': '牛頭角', 'Kwun Tong': '觀塘', 'Lam Tin': '藍田',
+      'Yau Tong': '油塘', 'Tiu Keng Leng': '調景嶺', 'Tseung Kwan O': '將軍澳', 'Hang Hau': '坑口',
+      'Po Lam': '寶琳', 'LOHAS Park': '康城', 'Hong Kong': '香港', Kowloon: '九龍',
+      Olympic: '奧運', 'Nam Cheong': '南昌', 'Tsing Yi': '青衣', 'Sunny Bay': '欣澳',
+      'Tung Chung': '東涌', 'Disneyland Resort': '迪士尼', 'Exhibition Centre': '會展',
+      'Hung Hom': '紅磡', 'Mong Kok East': '旺角東', 'Tai Wai': '大圍', 'Sha Tin': '沙田',
+      'Fo Tan': '火炭', Racecourse: '馬場', University: '大學', 'Tai Po Market': '大埔墟',
+      'Tai Wo': '太和', Fanling: '粉嶺', 'Sheung Shui': '上水', 'Lo Wu': '羅湖',
+      'Lok Ma Chau': '落馬洲', 'Tuen Mun': '屯門', 'Siu Hong': '兆康', 'Tin Shui Wai': '天水圍',
+      'Long Ping': '朗屏', 'Yuen Long': '元朗', 'Kam Sheung Road': '錦上路',
+      'Tsuen Wan West': '荃灣西', Austin: '柯士甸', 'East Tsim Sha Tsui': '尖東',
+      'To Kwa Wan': '土瓜灣', 'Sung Wong Toi': '宋皇臺', 'Kai Tak': '啟德', 'Hin Keng': '顯徑',
+      'Che Kung Temple': '車公廟', 'Sha Tin Wai': '沙田圍', 'City One': '第一城',
+      'Shek Mun': '石門', 'Tai Shui Hang': '大水坑', 'Heng On': '恆安',
+      'Ma On Shan': '馬鞍山', 'Wu Kai Sha': '烏溪沙'
+    };
+
+    const $ = id => document.getElementById(id);
+    let data = [];
+    let stations = [];
+    let selected = { from: '', to: '' };
+    let fareType = 'OCT_ADT_FARE';
+    let source = '';
+
+    function csvParse(s) {
+      s = s.replace(/^\uFEFF/, '');
+      let out = [], row = [], v = '', quoted = false;
+      for (let i = 0; i < s.length; i++) {
+        const c = s[i];
+        if (c === '"') {
+          if (quoted && s[i + 1] === '"') { v += '"'; i++; }
+          else { quoted = !quoted; }
+        } else if (c === ',' && !quoted) {
+          row.push(v); v = '';
+        } else if ((c === '\n' || c === '\r') && !quoted) {
+          if (c === '\r' && s[i + 1] === '\n') i++;
+          row.push(v);
+          if (row.some(x => x.trim())) out.push(row);
+          row = []; v = '';
+        } else {
+          v += c;
+        }
+      }
+      if (v || row.length) {
+        row.push(v);
+        out.push(row);
+      }
+      return out;
+    }
+
+    function setStatus(s, type = '') {
+      $('status').className = 'status ' + type;
+      $('status').textContent = s;
+    }
+
+    function formatFare(v) {
+      return '$' + v.toFixed(2);
+    }
+
+    function ingest(csv, src) {
+      const lines = csvParse(csv);
+      if (lines.length < 100) throw Error('資料行數異常');
+      const hdr = lines[0].map(x => x.trim().toUpperCase());
+      const keys = ['SRC_STATION_NAME', 'DEST_STATION_NAME', 'OCT_ADT_FARE', 'SINGLE_ADT_FARE'];
+      if (keys.some(k => !hdr.includes(k))) {
+        throw Error('CSV 欄位與預期不同：' + hdr.slice(0, 12).join(', '));
+      }
+      const ix = Object.fromEntries(keys.map(k => [k, hdr.indexOf(k)]));
+      const arr = lines.slice(1).map(r => ({
+        from: (r[ix.SRC_STATION_NAME] || '').trim(),
+        to: (r[ix.DEST_STATION_NAME] || '').trim(),
+        OCT_ADT_FARE: parseFloat(r[ix.OCT_ADT_FARE]),
+        SINGLE_ADT_FARE: parseFloat(r[ix.SINGLE_ADT_FARE])
+      })).filter(x => x.from && x.to && Number.isFinite(x.OCT_ADT_FARE));
+
+      if (arr.length < 100) throw Error('無法辨認車費內容');
+
+      data = arr;
+      stations = [...new Set(arr.flatMap(r => [r.from, r.to]))]
+        .sort((a, b) => a.localeCompare(b, 'en', { sensitivity: 'base' }));
+      source = src;
+      populateSelects();
+      $('count').textContent = `${stations.length} 個站 · ${data.length} 項車費`;
+      render();
+    }
+
+    async function fetchWithTimeout(url) {
+      const c = new AbortController();
+      const timer = setTimeout(() => c.abort(), 12000);
+      try {
+        const r = await fetch(url, { cache: 'no-store', signal: c.signal });
+        if (!r.ok) throw Error('HTTP ' + r.status);
+        return r;
+      } finally {
+        clearTimeout(timer);
+      }
+    }
+
+    async function fetchMeta(bust) {
+      try {
+        const r = await fetchWithTimeout(META_URL + bust);
+        return await r.json();
+      } catch {
+        return null;
+      }
+    }
+
+    async function load(forceRefresh = false) {
+      setStatus('⏳ 正在載入港鐵官方車費數據……');
+      $('reload').disabled = true;
+      const bust = forceRefresh ? '?t=' + Date.now() : '';
+      try {
+        const [csvRes, meta] = await Promise.all([
+          fetchWithTimeout(CSV_URL + bust),
+          fetchMeta(bust)
+        ]);
+        const text = await csvRes.text();
+        ingest(text, 'online');
+
+        const updatedAt = meta?.updated_at
+          || (csvRes.headers.get('last-modified')
+            ? new Date(csvRes.headers.get('last-modified')).toLocaleString('zh-HK', { hour12: false })
+            : new Date().toLocaleString('zh-HK', { hour12: false }));
+
+        try {
+          localStorage.setItem(CACHE_KEY, JSON.stringify({ csv: text, at: updatedAt }));
+        } catch {}
+
+        setStatus('✓ 已載入港鐵官方車費 · 數據更新時間：' + updatedAt, 'ok');
+        $('reload').disabled = false;
+        return;
+      } catch (err) {
+        try {
+          const old = JSON.parse(localStorage.getItem(CACHE_KEY) || 'null');
+          if (old?.csv) {
+            ingest(old.csv, 'cache');
+            setStatus('⚠ 無法連線更新，目前使用 ' + old.at + ' 快取車費。報銷前請確認票價。', 'warn');
+          } else {
+            const hint = location.protocol === 'file:'
+              ? '（直接雙擊本機 HTML 會受瀏覽器限制，請經 GitHub Pages 或本機 HTTP 伺服器開啟）'
+              : '請檢查網絡連線後再試。';
+            setStatus('✕ 車費未能載入：' + err.message + '。' + hint, 'err');
+          }
+        } catch (e) {
+          setStatus('✕ 讀取資料失敗：' + e.message, 'err');
+        }
+      }
+      $('reload').disabled = false;
+    }
+
+    function label(n) {
+      return n + (CN[n] ? '（' + CN[n] + '）' : '');
+    }
+
+    function populateInitialStations() {
+      stations = Object.keys(CN).sort((a, b) => a.localeCompare(b, 'en', { sensitivity: 'base' }));
+      populateSelects();
+      $('count').textContent = '可選車站：' + stations.length + ' 個 · 票價載入中';
+    }
+
+    function populateSelects() {
+      for (const which of ['from', 'to']) {
+        const sel = $(which);
+        const prior = selected[which] || sel.value;
+        sel.replaceChildren(new Option(which === 'from' ? '請選擇起點站' : '請選擇終點站', ''));
+        for (const station of stations) {
+          sel.add(new Option(label(station), station));
+        }
+        selected[which] = stations.includes(prior) ? prior : '';
+        sel.value = selected[which];
+      }
+    }
+
+    for (const which of ['from', 'to']) {
+      $(which).addEventListener('change', () => {
+        selected[which] = $(which).value;
+        render();
+      });
+    }
+
+    function render() {
+      const a = selected.from;
+      const b = selected.to;
+      const x = data.find(item => item.from === a && item.to === b);
+
+      $('route').textContent = a && b ? label(a) + ' → ' + label(b) : '請選擇起點及終點';
+      const v = x?.[fareType];
+      $('fare').textContent = !data.length
+        ? '—'
+        : a && b && a === b
+          ? '—'
+          : Number.isFinite(v)
+            ? formatFare(v)
+            : '—';
+
+      $('info').textContent = !data.length
+        ? '未能取得官方車費（不要用作 Claim）'
+        : !a || !b
+          ? '請從英文字母排序的選單揀站'
+          : x
+            ? (source === 'online' ? '官方車費數據（未計個別優惠）' : '上次成功讀取的快取車費')
+            : a === b
+              ? '起點與終點相同'
+              : '此路線沒有對應官方車費';
+
+      $('copy').disabled = !(Number.isFinite(v) && a !== b);
+    }
+
+    populateInitialStations();
+
+    $('reload').onclick = () => load(true);
+    $('swap').onclick = () => {
+      [selected.from, selected.to] = [selected.to, selected.from];
+      $('from').value = selected.from;
+      $('to').value = selected.to;
+      render();
+    };
+
+    document.querySelectorAll('.tab').forEach(t => {
+      t.onclick = () => {
+        fareType = t.dataset.type;
+        document.querySelectorAll('.tab').forEach(x => x.classList.toggle('sel', x === t));
+        render();
+      };
+    });
+
+    $('copy').onclick = async () => {
+      const v = data.find(x => x.from === selected.from && x.to === selected.to)?.[fareType];
+      if (!Number.isFinite(v)) return;
+      const formatted = formatFare(v);
+      try {
+        await navigator.clipboard.writeText(formatted);
+      } catch {
+        const el = document.createElement('textarea');
+        el.value = formatted;
+        document.body.appendChild(el);
+        el.select();
+        document.execCommand('copy');
+        el.remove();
+      }
+      $('copy').textContent = '✓ 已複製';
+      setTimeout(() => { $('copy').textContent = '複製車費'; }, 1400);
+    };
+
+    load(false);
+  </script>
+</body>
+</html>
