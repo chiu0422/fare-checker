@@ -1,0 +1,143 @@
+name: Update MTR Fares
+
+on:
+  schedule:
+    # Daily at 06:00 Hong Kong Time (22:00 UTC)
+    - cron: '0 22 * * *'
+  workflow_dispatch:
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    outputs:
+      changed: ${{ steps.sync.outputs.changed }}
+      sha: ${{ steps.commit.outputs.sha }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Download and validate official MTR fares CSV
+        id: sync
+        shell: bash
+        run: |
+          set -euo pipefail
+          TMP_CSV="/tmp/mtr_lines_fares.csv"
+          CSV_URL="https://opendata.mtr.com.hk/data/mtr_lines_fares.csv"
+
+          curl -fsSL --retry 3 --retry-delay 5 -A "Mozilla/5.0" "$CSV_URL" -o "$TMP_CSV"
+
+          python3 - <<'PY'
+          import csv
+          import datetime
+          import hashlib
+          import json
+          import os
+          import shutil
+          from zoneinfo import ZoneInfo
+
+          tmp_csv = "/tmp/mtr_lines_fares.csv"
+          dest_csv = "data/mtr_lines_fares.csv"
+          meta_path = "data/meta.json"
+          csv_url = "https://opendata.mtr.com.hk/data/mtr_lines_fares.csv"
+
+          size = os.path.getsize(tmp_csv)
+          if size < 2000:
+              raise SystemExit(f"Downloaded CSV too small: {size} bytes")
+
+          with open(tmp_csv, "rb") as f:
+              raw = f.read()
+
+          new_hash = hashlib.sha256(raw).hexdigest()
+
+          text = raw.decode("utf-8-sig")
+          rows = list(csv.reader(text.splitlines()))
+          if len(rows) < 100:
+              raise SystemExit(f"Unexpected row count: {len(rows)}")
+
+          header = [c.strip().upper() for c in rows[0]]
+          required = [
+              "SRC_STATION_NAME",
+              "DEST_STATION_NAME",
+              "OCT_ADT_FARE",
+              "SINGLE_ADT_FARE",
+          ]
+          missing = [k for k in required if k not in header]
+          if missing:
+              raise SystemExit(f"Missing CSV columns: {missing}")
+
+          idx = {k: header.index(k) for k in required}
+          valid_rows = 0
+          for r in rows[1:]:
+              if len(r) <= max(idx.values()):
+                  continue
+              if not r[idx["SRC_STATION_NAME"]].strip() or not r[idx["DEST_STATION_NAME"]].strip():
+                  continue
+              try:
+                  float(r[idx["OCT_ADT_FARE"]])
+              except ValueError:
+                  continue
+              valid_rows += 1
+
+          if valid_rows < 100:
+              raise SystemExit(f"Too few valid fare rows: {valid_rows}")
+
+          old_hash = None
+          if os.path.exists(dest_csv):
+              with open(dest_csv, "rb") as f:
+                  old_hash = hashlib.sha256(f.read()).hexdigest()
+
+          changed = (new_hash != old_hash) or (not os.path.exists(meta_path))
+          if changed:
+              os.makedirs("data", exist_ok=True)
+              shutil.copyfile(tmp_csv, dest_csv)
+              now_hkt = datetime.datetime.now(ZoneInfo("Asia/Hong_Kong")).strftime(
+                  "%Y-%m-%d %H:%M:%S HKT"
+              )
+              meta = {
+                  "source": csv_url,
+                  "updated_at": now_hkt,
+                  "rows": valid_rows,
+                  "sha256": new_hash,
+              }
+              with open(meta_path, "w", encoding="utf-8", newline="\n") as f:
+                  json.dump(meta, f, ensure_ascii=False, indent=2)
+                  f.write("\n")
+              print(f"Updated fares ({valid_rows} rows, sha256={new_hash[:12]}).")
+          else:
+              print("No fare changes detected.")
+
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as out:
+              out.write(f"changed={'true' if changed else 'false'}\n")
+          PY
+
+      - name: Commit and push updated fares
+        id: commit
+        if: steps.sync.outputs.changed == 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/mtr_lines_fares.csv data/meta.json
+          if git diff --cached --quiet; then
+            echo "No staged changes to commit."
+          else
+            DATE_HKT=$(TZ=Asia/Hong_Kong date '+%Y-%m-%d')
+            git commit -m "chore(data): update MTR fares (${DATE_HKT})"
+            git push
+          fi
+          echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+
+  deploy:
+    needs: update
+    if: needs.update.outputs.changed == 'true' && needs.update.outputs.sha != ''
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    uses: ./.github/workflows/deploy-pages.yml
+    with:
+      ref: ${{ needs.update.outputs.sha }}
