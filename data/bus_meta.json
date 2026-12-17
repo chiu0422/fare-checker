@@ -1,0 +1,9 @@
+{
+  "source": "https://static.data.gov.hk/td/routes-fares-xml/",
+  "updated_at": "2026-12-08 12:37:05 HKT",
+  "route_groups": 1008,
+  "directions": 2172,
+  "stops": 5334,
+  "fare_pairs": 714694,
+  "data_sha256": "ebe33a91983c3555a41fc29b7deaad45a106be448a954ebcbb6fa339e04b7926"
+}

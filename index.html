@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>港鐵車費快查</title>
+  <title>香港交通車費快查｜港鐵・九巴・城巴</title>
   <style>
     :root {
       font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
@@ -11,18 +11,45 @@
       background: #f4f7fb;
     }
     * { box-sizing: border-box; }
-    body { margin: 0; padding: 32px 16px; }
-    .wrap { max-width: 650px; margin: auto; }
-    .title { font-size: 27px; font-weight: 850; letter-spacing: -0.5px; }
+    body { margin: 0; padding: 28px 16px 40px; }
+    .wrap { max-width: 680px; margin: auto; }
+    .title { font-size: 26px; font-weight: 850; letter-spacing: -0.5px; }
     .muted { color: #6d7890; font-size: 13px; }
     .card {
       background: #fff;
       border: 1px solid #e3e8f1;
       border-radius: 22px;
       padding: 24px;
-      margin-top: 20px;
+      margin-top: 18px;
       box-shadow: 0 5px 25px #18253b08;
     }
+    .mode-bar {
+      display: flex;
+      gap: 8px;
+      background: #eff3fa;
+      padding: 5px;
+      border-radius: 14px;
+      margin-bottom: 18px;
+    }
+    .mode-btn {
+      flex: 1;
+      border: 0;
+      background: transparent;
+      color: #4b5b76;
+      padding: 11px 14px;
+      border-radius: 10px;
+      font-weight: 750;
+      font-size: 15px;
+      cursor: pointer;
+      transition: background 0.15s, color 0.15s, box-shadow 0.15s;
+    }
+    .mode-btn.active {
+      background: #fff;
+      color: #1457ae;
+      box-shadow: 0 2px 8px #18253b12;
+    }
+    .panel { display: none; }
+    .panel.active { display: block; }
     .status {
       padding: 12px 14px;
       border-radius: 12px;
@@ -36,23 +63,129 @@
     label {
       font-weight: 750;
       display: block;
-      margin: 18px 0 9px;
+      margin: 18px 0 8px;
       font-size: 14px;
     }
-    select {
+    select, input[type="text"] {
       width: 100%;
-      padding: 16px 14px;
+      padding: 15px 14px;
       border-radius: 12px;
       border: 1px solid #cfd7e4;
-      font-size: 17px;
+      font-size: 16px;
       background: #fff;
+      color: #18253b;
       outline: none;
     }
-    select:focus {
+    select:focus, input[type="text"]:focus {
       border-color: #2675d5;
       box-shadow: 0 0 0 3px #2675d51b;
     }
-    .row { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+    select:disabled, input[type="text"]:disabled {
+      background: #f6f8fc;
+      color: #8a95ab;
+    }
+    .input-wrap { position: relative; }
+    .clear-btn {
+      position: absolute;
+      right: 10px;
+      top: 50%;
+      transform: translateY(-50%);
+      border: 0;
+      background: #e9eef7;
+      color: #4b5b76;
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      cursor: pointer;
+      font-size: 14px;
+      line-height: 1;
+      display: none;
+    }
+    .clear-btn.show { display: inline-flex; align-items: center; justify-content: center; }
+    .suggest-list {
+      position: absolute;
+      z-index: 20;
+      top: calc(100% + 5px);
+      left: 0;
+      right: 0;
+      max-height: 300px;
+      overflow-y: auto;
+      background: #fff;
+      border: 1px solid #d5deec;
+      border-radius: 13px;
+      box-shadow: 0 12px 28px #18253b1c;
+      display: none;
+    }
+    .suggest-list.open { display: block; }
+    .suggest-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 11px 14px;
+      cursor: pointer;
+      border-bottom: 1px solid #f0f3f8;
+    }
+    .suggest-item:last-child { border-bottom: 0; }
+    .suggest-item:hover, .suggest-item.active { background: #eef6ff; }
+    .suggest-empty { padding: 14px; text-align: center; color: #6d7890; font-size: 14px; }
+    .route-no {
+      font-weight: 850;
+      font-size: 17px;
+      min-width: 54px;
+      color: #18253b;
+    }
+    .route-meta { flex: 1; min-width: 0; }
+    .route-od {
+      font-size: 14px;
+      color: #24344d;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .route-sub {
+      font-size: 12px;
+      color: #6d7890;
+      margin-top: 2px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .route-fare {
+      font-weight: 750;
+      font-size: 14px;
+      color: #1457ae;
+      white-space: nowrap;
+    }
+    .badge {
+      display: inline-block;
+      padding: 2px 7px;
+      border-radius: 6px;
+      font-size: 11px;
+      font-weight: 750;
+      color: #fff;
+      line-height: 1.4;
+      vertical-align: middle;
+    }
+    .b-KMB { background: #d71920; }
+    .b-CTB { background: #c58b00; }
+    .b-JOINT { background: #5a3fd6; }
+    .b-LWB { background: #d9641a; }
+    .b-LWBJOINT { background: #0f766e; }
+    .selected-pill {
+      display: none;
+      margin-top: 10px;
+      padding: 10px 13px;
+      border-radius: 12px;
+      background: #f5f8ff;
+      border: 1px solid #d9e6fb;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .selected-pill.show { display: flex; }
+    .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
     .swap {
       border: 1px solid #cbd4e2;
       background: #fff;
@@ -60,11 +193,12 @@
       border-radius: 12px;
       padding: 9px 14px;
       cursor: pointer;
-      margin-top: 14px;
+      margin-top: 12px;
+      font-size: 14px;
     }
     button { font: inherit; }
     button:disabled { opacity: 0.55; cursor: not-allowed; }
-    .tabs { display: flex; gap: 8px; margin-top: 22px; }
+    .tabs { display: flex; gap: 8px; margin-top: 20px; }
     .tab {
       border: 1px solid #d9e0ed;
       border-radius: 10px;
@@ -81,13 +215,23 @@
     }
     .result {
       text-align: center;
-      padding: 28px 12px 18px;
+      padding: 26px 14px 20px;
       border-radius: 17px;
       background: #f6f9fe;
       margin-top: 20px;
     }
-    .fare { font-size: 48px; font-weight: 850; letter-spacing: -2px; }
-    .route { font-size: 14px; color: #63718a; margin-bottom: 10px; }
+    .fare { font-size: 48px; font-weight: 850; letter-spacing: -2px; margin: 4px 0; }
+    .route { font-size: 14px; color: #51607a; margin-bottom: 6px; line-height: 1.5; }
+    .tag-section {
+      display: inline-block;
+      margin-top: 6px;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      background: #e6f4ea;
+      color: #0f6d3b;
+    }
     .copy {
       background: #176bd2;
       color: #fff;
@@ -97,72 +241,191 @@
       cursor: pointer;
       font-weight: 700;
     }
-    .footer { line-height: 1.8; margin-top: 19px; }
+    .footer { line-height: 1.8; margin-top: 20px; padding-top: 16px; border-top: 1px solid #edf1f7; }
     .secondary {
-      padding: 10px 12px;
+      padding: 9px 12px;
       border: 1px solid #cad5e4;
       border-radius: 10px;
       background: #fff;
       cursor: pointer;
       color: #2d517e;
+      font-size: 14px;
     }
     a { color: #176bd2; }
-    @media (max-width: 420px) {
-      .card { padding: 17px; }
-      .fare { font-size: 41px; }
+    @media (max-width: 440px) {
+      .card { padding: 16px; }
+      .fare { font-size: 40px; }
+      .title { font-size: 23px; }
     }
   </style>
 </head>
 <body>
   <main class="wrap">
-    <div class="title">🚇 港鐵車費快查</div>
-    <div class="muted">適合公司交通費報銷 · 英文排序站名選單 · 自動同步港鐵官方票價數據</div>
+    <div class="title">🚇🚌 香港交通車費快查</div>
+    <div class="muted">適合公司交通費報銷 · 港鐵 + 九巴／城巴單程查價 · 每日自動同步官方數據</div>
 
     <section class="card">
-      <div id="status" class="status">⏳ 正在載入港鐵官方車費數據……</div>
-      <div class="row" style="margin-top: 7px">
-        <button class="secondary" id="reload" type="button">↻ 重新讀取票價</button>
-        <span class="muted" id="count"></span>
+      <div class="mode-bar" role="tablist" aria-label="交通工具選擇">
+        <button class="mode-btn active" type="button" data-mode="mtr" role="tab" aria-selected="true">🚇 港鐵 MTR</button>
+        <button class="mode-btn" type="button" data-mode="bus" role="tab" aria-selected="false">🚌 九巴／城巴</button>
       </div>
 
-      <label for="from">起點站 From</label>
-      <select id="from" aria-label="選擇起點站">
-        <option value="">請選擇起點站</option>
-      </select>
+      <!-- ==================== MTR PANEL ==================== -->
+      <div id="panel-mtr" class="panel active">
+        <div id="mtrStatus" class="status">⏳ 正在載入港鐵官方車費數據……</div>
+        <div class="row" style="margin-top: 8px">
+          <button class="secondary" id="mtrReload" type="button">↻ 重新讀取票價</button>
+          <span class="muted" id="mtrCount"></span>
+        </div>
 
-      <button id="swap" class="swap" type="button">⇅ 交換起點及終點</button>
+        <label for="mtrFrom">起點站 From</label>
+        <select id="mtrFrom" aria-label="選擇港鐵起點站">
+          <option value="">請選擇起點站</option>
+        </select>
 
-      <label for="to">終點站 To</label>
-      <select id="to" aria-label="選擇終點站">
-        <option value="">請選擇終點站</option>
-      </select>
+        <button id="mtrSwap" class="swap" type="button">⇅ 交換起點及終點</button>
 
-      <div class="tabs" role="tablist" aria-label="票種選擇">
-        <button class="tab sel" type="button" data-type="OCT_ADT_FARE">成人八達通</button>
-        <button class="tab" type="button" data-type="SINGLE_ADT_FARE">成人單程票</button>
+        <label for="mtrTo">終點站 To</label>
+        <select id="mtrTo" aria-label="選擇港鐵終點站">
+          <option value="">請選擇終點站</option>
+        </select>
+
+        <div class="tabs" role="tablist" aria-label="港鐵票種選擇">
+          <button class="tab sel" type="button" data-type="OCT_ADT_FARE">成人八達通</button>
+          <button class="tab" type="button" data-type="SINGLE_ADT_FARE">成人單程票</button>
+        </div>
+
+        <div class="result">
+          <div class="route" id="mtrRoute">請選擇起點及終點</div>
+          <div id="mtrFare" class="fare">—</div>
+          <div id="mtrInfo" class="muted">車費只顯示港鐵官方數據</div>
+          <button class="copy" id="mtrCopy" type="button" style="margin-top: 16px" disabled>複製車費</button>
+        </div>
       </div>
 
-      <div class="result">
-        <div class="route" id="route">請選擇起點及終點</div>
-        <div id="fare" class="fare">—</div>
-        <div id="info" class="muted">車費只顯示港鐵官方數據</div>
-        <button class="copy" id="copy" type="button" style="margin-top: 16px" disabled>複製車費</button>
+      <!-- ==================== BUS PANEL ==================== -->
+      <div id="panel-bus" class="panel">
+        <div id="busStatus" class="status">⏳ 正在載入運輸署九巴／城巴官方數據……</div>
+        <div class="row" style="margin-top: 8px">
+          <button class="secondary" id="busReload" type="button">↻ 重新讀取票價</button>
+          <span class="muted" id="busCount"></span>
+        </div>
+
+        <label for="busQuery">巴士路線號碼 Route（過海聯營線已合併）</label>
+        <div class="input-wrap">
+          <input id="busQuery" type="text" autocomplete="off" spellcheck="false" placeholder="輸入路線號碼或地點，例如 101、1、968、A11、6X" aria-label="輸入巴士路線號碼">
+          <button id="busClear" class="clear-btn" type="button" aria-label="清除搜尋">✕</button>
+          <div id="busSuggest" class="suggest-list" role="listbox" aria-label="巴士路線建議"></div>
+        </div>
+
+        <div id="busSelectedPill" class="selected-pill">
+          <div id="busSelectedLabel"></div>
+          <button id="busFlipDir" class="secondary" type="button" style="display: none; padding: 6px 10px; font-size: 13px;">⇅ 調轉方向</button>
+        </div>
+
+        <label for="busDir">方向／班次 Direction</label>
+        <select id="busDir" aria-label="選擇巴士方向或班次" disabled>
+          <option value="">請先輸入並選擇路線</option>
+        </select>
+
+        <label for="busOn">上車站 Boarding Stop</label>
+        <select id="busOn" aria-label="選擇上車站" disabled>
+          <option value="">請先選擇方向</option>
+        </select>
+
+        <label for="busOff">落車站 Alighting Stop</label>
+        <select id="busOff" aria-label="選擇落車站" disabled>
+          <option value="">請先選擇上車站</option>
+        </select>
+
+        <div class="result">
+          <div class="route" id="busRoute">請先選擇路線及上落車站</div>
+          <div id="busFare" class="fare">—</div>
+          <div id="busBadgeWrap"></div>
+          <div id="busInfo" class="muted">顯示運輸署官方單程成人車費（含分段收費）</div>
+          <button class="copy" id="busCopy" type="button" style="margin-top: 16px" disabled>複製車費</button>
+        </div>
       </div>
 
       <div class="footer muted">
-        數據來源：<a href="https://opendata.mtr.com.hk/data/mtr_lines_fares.csv" target="_blank" rel="noopener">港鐵官方開放數據（車費 CSV）</a>。
-        本網站由 GitHub Actions 定期向港鐵官網同步最新票價；如遇網絡異常，會改用瀏覽器快取並清楚標示日期。
-        部分優惠、免費轉乘及個別票務安排未計算。此版本不包括機場快綫及輕鐵。報銷前請以港鐵官方資料核實實際金額。
+        數據來源：
+        <a href="https://opendata.mtr.com.hk/data/mtr_lines_fares.csv" target="_blank" rel="noopener">港鐵官方開放數據（CSV）</a>、
+        <a href="https://data.gov.hk/tc-data/dataset/hk-td-act_i1-public-transport-route-and-fare-information-xml" target="_blank" rel="noopener">運輸署 DATA.GOV.HK（九巴／城巴／聯營／龍運路線及車費）</a>。
+        本網站由 GitHub Actions 每日自動同步官方票價。僅計算單程成人正價及官方分段收費；未計算轉乘優惠、多程合計、機場快綫、輕鐵及個別推廣優惠。報銷前請以官方公佈核實實際金額。
       </div>
     </section>
   </main>
 
   <script>
-    const CSV_URL = './data/mtr_lines_fares.csv';
-    const META_URL = './data/meta.json';
-    const CACHE_KEY = 'mtr_fare_cache_v2';
+    const $ = id => document.getElementById(id);
 
-    const CN = {
+    function formatFare(v) {
+      return '$' + v.toFixed(2);
+    }
+
+    async function copyText(text, btn) {
+      try {
+        await navigator.clipboard.writeText(text);
+      } catch {
+        const el = document.createElement('textarea');
+        el.value = text;
+        document.body.appendChild(el);
+        el.select();
+        document.execCommand('copy');
+        el.remove();
+      }
+      const prev = btn.textContent;
+      btn.textContent = '✓ 已複製 ' + text;
+      setTimeout(() => { btn.textContent = prev; }, 1400);
+    }
+
+    async function fetchWithTimeout(url, ms = 15000) {
+      const c = new AbortController();
+      const timer = setTimeout(() => c.abort(), ms);
+      try {
+        const r = await fetch(url, { cache: 'no-store', signal: c.signal });
+        if (!r.ok) throw Error('HTTP ' + r.status);
+        return r;
+      } finally {
+        clearTimeout(timer);
+      }
+    }
+
+    function fileProtocolHint() {
+      return location.protocol === 'file:'
+        ? '（直接雙擊本機 HTML 會受瀏覽器限制，請經 GitHub Pages 或本機 HTTP 伺服器開啟）'
+        : '請檢查網絡連線後再試。';
+    }
+
+    /* ==================== MODE SWITCHING ==================== */
+    let activeMode = 'mtr';
+    let busLoadedOnce = false;
+
+    document.querySelectorAll('.mode-btn').forEach(btn => {
+      btn.onclick = () => {
+        const mode = btn.dataset.mode;
+        if (mode === activeMode) return;
+        activeMode = mode;
+        document.querySelectorAll('.mode-btn').forEach(b => {
+          const isAct = b.dataset.mode === mode;
+          b.classList.toggle('active', isAct);
+          b.setAttribute('aria-selected', String(isAct));
+        });
+        $('panel-mtr').classList.toggle('active', mode === 'mtr');
+        $('panel-bus').classList.toggle('active', mode === 'bus');
+        if (mode === 'bus' && !busLoadedOnce) {
+          busLoadedOnce = true;
+          loadBus(false);
+        }
+      };
+    });
+
+    /* ==================== MTR MODULE ==================== */
+    const MTR_CSV_URL = './data/mtr_lines_fares.csv';
+    const MTR_META_URL = './data/meta.json';
+    const MTR_CACHE_KEY = 'mtr_fare_cache_v2';
+
+    const MTR_CN = {
       Central: '中環', Admiralty: '金鐘', 'Wan Chai': '灣仔', 'Causeway Bay': '銅鑼灣',
       'Tin Hau': '天后', 'Fortress Hill': '炮台山', 'North Point': '北角', 'Quarry Bay': '鰂魚涌',
       'Tai Koo': '太古', 'Sai Wan Ho': '西灣河', 'Shau Kei Wan': '筲箕灣', 'Heng Fa Chuen': '杏花邨',
@@ -191,12 +454,11 @@
       'Ma On Shan': '馬鞍山', 'Wu Kai Sha': '烏溪沙'
     };
 
-    const $ = id => document.getElementById(id);
-    let data = [];
-    let stations = [];
-    let selected = { from: '', to: '' };
-    let fareType = 'OCT_ADT_FARE';
-    let source = '';
+    let mtrData = [];
+    let mtrStations = [];
+    let mtrSelected = { from: '', to: '' };
+    let mtrFareType = 'OCT_ADT_FARE';
+    let mtrSource = '';
 
     function csvParse(s) {
       s = s.replace(/^\uFEFF/, '');
@@ -217,30 +479,36 @@
           v += c;
         }
       }
-      if (v || row.length) {
-        row.push(v);
-        out.push(row);
-      }
+      if (v || row.length) { row.push(v); out.push(row); }
       return out;
     }
 
-    function setStatus(s, type = '') {
-      $('status').className = 'status ' + type;
-      $('status').textContent = s;
+    function setMtrStatus(s, type = '') {
+      $('mtrStatus').className = 'status ' + type;
+      $('mtrStatus').textContent = s;
     }
 
-    function formatFare(v) {
-      return '$' + v.toFixed(2);
+    function mtrLabel(n) {
+      return n + (MTR_CN[n] ? '（' + MTR_CN[n] + '）' : '');
     }
 
-    function ingest(csv, src) {
+    function populateMtrSelects() {
+      for (const [which, elId] of [['from', 'mtrFrom'], ['to', 'mtrTo']]) {
+        const sel = $(elId);
+        const prior = mtrSelected[which] || sel.value;
+        sel.replaceChildren(new Option(which === 'from' ? '請選擇起點站' : '請選擇終點站', ''));
+        for (const st of mtrStations) sel.add(new Option(mtrLabel(st), st));
+        mtrSelected[which] = mtrStations.includes(prior) ? prior : '';
+        sel.value = mtrSelected[which];
+      }
+    }
+
+    function ingestMtr(csv, src) {
       const lines = csvParse(csv);
       if (lines.length < 100) throw Error('資料行數異常');
       const hdr = lines[0].map(x => x.trim().toUpperCase());
       const keys = ['SRC_STATION_NAME', 'DEST_STATION_NAME', 'OCT_ADT_FARE', 'SINGLE_ADT_FARE'];
-      if (keys.some(k => !hdr.includes(k))) {
-        throw Error('CSV 欄位與預期不同：' + hdr.slice(0, 12).join(', '));
-      }
+      if (keys.some(k => !hdr.includes(k))) throw Error('CSV 欄位與預期不同');
       const ix = Object.fromEntries(keys.map(k => [k, hdr.indexOf(k)]));
       const arr = lines.slice(1).map(r => ({
         from: (r[ix.SRC_STATION_NAME] || '').trim(),
@@ -248,177 +516,535 @@
         OCT_ADT_FARE: parseFloat(r[ix.OCT_ADT_FARE]),
         SINGLE_ADT_FARE: parseFloat(r[ix.SINGLE_ADT_FARE])
       })).filter(x => x.from && x.to && Number.isFinite(x.OCT_ADT_FARE));
-
       if (arr.length < 100) throw Error('無法辨認車費內容');
 
-      data = arr;
-      stations = [...new Set(arr.flatMap(r => [r.from, r.to]))]
+      mtrData = arr;
+      mtrStations = [...new Set(arr.flatMap(r => [r.from, r.to]))]
         .sort((a, b) => a.localeCompare(b, 'en', { sensitivity: 'base' }));
-      source = src;
-      populateSelects();
-      $('count').textContent = `${stations.length} 個站 · ${data.length} 項車費`;
-      render();
+      mtrSource = src;
+      populateMtrSelects();
+      $('mtrCount').textContent = `${mtrStations.length} 個站 · ${mtrData.length} 項車費`;
+      renderMtr();
     }
 
-    async function fetchWithTimeout(url) {
-      const c = new AbortController();
-      const timer = setTimeout(() => c.abort(), 12000);
-      try {
-        const r = await fetch(url, { cache: 'no-store', signal: c.signal });
-        if (!r.ok) throw Error('HTTP ' + r.status);
-        return r;
-      } finally {
-        clearTimeout(timer);
-      }
-    }
-
-    async function fetchMeta(bust) {
-      try {
-        const r = await fetchWithTimeout(META_URL + bust);
-        return await r.json();
-      } catch {
-        return null;
-      }
-    }
-
-    async function load(forceRefresh = false) {
-      setStatus('⏳ 正在載入港鐵官方車費數據……');
-      $('reload').disabled = true;
+    async function loadMtr(forceRefresh = false) {
+      setMtrStatus('⏳ 正在載入港鐵官方車費數據……');
+      $('mtrReload').disabled = true;
       const bust = forceRefresh ? '?t=' + Date.now() : '';
       try {
         const [csvRes, meta] = await Promise.all([
-          fetchWithTimeout(CSV_URL + bust),
-          fetchMeta(bust)
+          fetchWithTimeout(MTR_CSV_URL + bust),
+          fetchWithTimeout(MTR_META_URL + bust).then(r => r.json()).catch(() => null)
         ]);
         const text = await csvRes.text();
-        ingest(text, 'online');
-
+        ingestMtr(text, 'online');
         const updatedAt = meta?.updated_at
           || (csvRes.headers.get('last-modified')
             ? new Date(csvRes.headers.get('last-modified')).toLocaleString('zh-HK', { hour12: false })
             : new Date().toLocaleString('zh-HK', { hour12: false }));
-
-        try {
-          localStorage.setItem(CACHE_KEY, JSON.stringify({ csv: text, at: updatedAt }));
-        } catch {}
-
-        setStatus('✓ 已載入港鐵官方車費 · 數據更新時間：' + updatedAt, 'ok');
-        $('reload').disabled = false;
-        return;
+        try { localStorage.setItem(MTR_CACHE_KEY, JSON.stringify({ csv: text, at: updatedAt })); } catch {}
+        setMtrStatus('✓ 已載入港鐵官方車費 · 數據更新時間：' + updatedAt, 'ok');
       } catch (err) {
         try {
-          const old = JSON.parse(localStorage.getItem(CACHE_KEY) || 'null');
+          const old = JSON.parse(localStorage.getItem(MTR_CACHE_KEY) || 'null');
           if (old?.csv) {
-            ingest(old.csv, 'cache');
-            setStatus('⚠ 無法連線更新，目前使用 ' + old.at + ' 快取車費。報銷前請確認票價。', 'warn');
+            ingestMtr(old.csv, 'cache');
+            setMtrStatus('⚠ 無法連線更新，目前使用 ' + old.at + ' 快取車費。報銷前請確認票價。', 'warn');
           } else {
-            const hint = location.protocol === 'file:'
-              ? '（直接雙擊本機 HTML 會受瀏覽器限制，請經 GitHub Pages 或本機 HTTP 伺服器開啟）'
-              : '請檢查網絡連線後再試。';
-            setStatus('✕ 車費未能載入：' + err.message + '。' + hint, 'err');
+            setMtrStatus('✕ 車費未能載入：' + err.message + '。' + fileProtocolHint(), 'err');
           }
         } catch (e) {
-          setStatus('✕ 讀取資料失敗：' + e.message, 'err');
+          setMtrStatus('✕ 讀取資料失敗：' + e.message, 'err');
         }
       }
-      $('reload').disabled = false;
+      $('mtrReload').disabled = false;
     }
 
-    function label(n) {
-      return n + (CN[n] ? '（' + CN[n] + '）' : '');
-    }
-
-    function populateInitialStations() {
-      stations = Object.keys(CN).sort((a, b) => a.localeCompare(b, 'en', { sensitivity: 'base' }));
-      populateSelects();
-      $('count').textContent = '可選車站：' + stations.length + ' 個 · 票價載入中';
-    }
-
-    function populateSelects() {
-      for (const which of ['from', 'to']) {
-        const sel = $(which);
-        const prior = selected[which] || sel.value;
-        sel.replaceChildren(new Option(which === 'from' ? '請選擇起點站' : '請選擇終點站', ''));
-        for (const station of stations) {
-          sel.add(new Option(label(station), station));
-        }
-        selected[which] = stations.includes(prior) ? prior : '';
-        sel.value = selected[which];
-      }
-    }
-
-    for (const which of ['from', 'to']) {
-      $(which).addEventListener('change', () => {
-        selected[which] = $(which).value;
-        render();
-      });
-    }
-
-    function render() {
-      const a = selected.from;
-      const b = selected.to;
-      const x = data.find(item => item.from === a && item.to === b);
-
-      $('route').textContent = a && b ? label(a) + ' → ' + label(b) : '請選擇起點及終點';
-      const v = x?.[fareType];
-      $('fare').textContent = !data.length
-        ? '—'
-        : a && b && a === b
-          ? '—'
-          : Number.isFinite(v)
-            ? formatFare(v)
-            : '—';
-
-      $('info').textContent = !data.length
+    function renderMtr() {
+      const a = mtrSelected.from;
+      const b = mtrSelected.to;
+      const x = mtrData.find(item => item.from === a && item.to === b);
+      $('mtrRoute').textContent = a && b ? mtrLabel(a) + ' → ' + mtrLabel(b) : '請選擇起點及終點';
+      const v = x?.[mtrFareType];
+      $('mtrFare').textContent = !mtrData.length ? '—' : a && b && a === b ? '—' : Number.isFinite(v) ? formatFare(v) : '—';
+      $('mtrInfo').textContent = !mtrData.length
         ? '未能取得官方車費（不要用作 Claim）'
         : !a || !b
           ? '請從英文字母排序的選單揀站'
           : x
-            ? (source === 'online' ? '官方車費數據（未計個別優惠）' : '上次成功讀取的快取車費')
+            ? (mtrSource === 'online' ? '官方車費數據（未計個別優惠）' : '上次成功讀取的快取車費')
             : a === b
               ? '起點與終點相同'
               : '此路線沒有對應官方車費';
-
-      $('copy').disabled = !(Number.isFinite(v) && a !== b);
+      $('mtrCopy').disabled = !(Number.isFinite(v) && a !== b);
     }
 
-    populateInitialStations();
+    mtrStations = Object.keys(MTR_CN).sort((a, b) => a.localeCompare(b, 'en', { sensitivity: 'base' }));
+    populateMtrSelects();
+    $('mtrCount').textContent = '可選車站：' + mtrStations.length + ' 個 · 票價載入中';
 
-    $('reload').onclick = () => load(true);
-    $('swap').onclick = () => {
-      [selected.from, selected.to] = [selected.to, selected.from];
-      $('from').value = selected.from;
-      $('to').value = selected.to;
-      render();
+    $('mtrFrom').addEventListener('change', () => { mtrSelected.from = $('mtrFrom').value; renderMtr(); });
+    $('mtrTo').addEventListener('change', () => { mtrSelected.to = $('mtrTo').value; renderMtr(); });
+    $('mtrReload').onclick = () => loadMtr(true);
+    $('mtrSwap').onclick = () => {
+      [mtrSelected.from, mtrSelected.to] = [mtrSelected.to, mtrSelected.from];
+      $('mtrFrom').value = mtrSelected.from;
+      $('mtrTo').value = mtrSelected.to;
+      renderMtr();
     };
-
-    document.querySelectorAll('.tab').forEach(t => {
+    document.querySelectorAll('#panel-mtr .tab').forEach(t => {
       t.onclick = () => {
-        fareType = t.dataset.type;
-        document.querySelectorAll('.tab').forEach(x => x.classList.toggle('sel', x === t));
-        render();
+        mtrFareType = t.dataset.type;
+        document.querySelectorAll('#panel-mtr .tab').forEach(x => x.classList.toggle('sel', x === t));
+        renderMtr();
       };
     });
-
-    $('copy').onclick = async () => {
-      const v = data.find(x => x.from === selected.from && x.to === selected.to)?.[fareType];
-      if (!Number.isFinite(v)) return;
-      const formatted = formatFare(v);
-      try {
-        await navigator.clipboard.writeText(formatted);
-      } catch {
-        const el = document.createElement('textarea');
-        el.value = formatted;
-        document.body.appendChild(el);
-        el.select();
-        document.execCommand('copy');
-        el.remove();
-      }
-      $('copy').textContent = '✓ 已複製';
-      setTimeout(() => { $('copy').textContent = '複製車費'; }, 1400);
+    $('mtrCopy').onclick = () => {
+      const v = mtrData.find(x => x.from === mtrSelected.from && x.to === mtrSelected.to)?.[mtrFareType];
+      if (Number.isFinite(v)) copyText(formatFare(v), $('mtrCopy'));
     };
 
-    load(false);
+    /* ==================== BUS MODULE ==================== */
+    const BUS_DATA_URL = './data/bus_fares.json';
+    const BUS_META_URL = './data/bus_meta.json';
+    const BUS_CACHE_KEY = 'hk_bus_fare_cache_v1';
+
+    const COMPANY_INFO = {
+      KMB: { name: '九巴', cls: 'b-KMB' },
+      CTB: { name: '城巴', cls: 'b-CTB' },
+      'KMB+CTB': { name: '九巴／城巴聯營', cls: 'b-JOINT' },
+      LWB: { name: '龍運', cls: 'b-LWB' },
+      'LWB+CTB': { name: '龍運／城巴聯營', cls: 'b-LWBJOINT' }
+    };
+
+    let busStops = [];
+    let busRoutes = [];
+    let busSource = '';
+    let busSelectedRoute = null;
+    let busSelectedDirIdx = -1;
+    let busFiltered = [];
+    let busHighlightIdx = -1;
+
+    function setBusStatus(s, type = '') {
+      $('busStatus').className = 'status ' + type;
+      $('busStatus').textContent = s;
+    }
+
+    function companyMeta(code) {
+      return COMPANY_INFO[code] || { name: code, cls: 'b-KMB' };
+    }
+
+    function companyBadgeHtml(code) {
+      const m = companyMeta(code);
+      return `<span class="badge ${m.cls}">${m.name}</span>`;
+    }
+
+    function escapeHtml(s) {
+      return String(s || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function stopText(stopIdx) {
+      const pair = busStops[stopIdx];
+      if (!pair) return '';
+      return pair[0] || pair[1] || '';
+    }
+
+    function stopFullText(stopIdx) {
+      const pair = busStops[stopIdx];
+      if (!pair) return '';
+      if (pair[0] && pair[1] && pair[0] !== pair[1]) return pair[0] + ' (' + pair[1] + ')';
+      return pair[0] || pair[1] || '';
+    }
+
+    function routeSummaryOD(rt) {
+      const primary = rt.d[0];
+      if (!primary) return '';
+      const hasReturn = rt.d.some(x => x.id === primary.id && x.seq === 2);
+      return primary.oc + (hasReturn ? ' ↔ ' : ' → ') + primary.dc;
+    }
+
+    function ingestBus(payload, src) {
+      if (!payload || !Array.isArray(payload.stops) || !Array.isArray(payload.routes) || payload.routes.length < 100) {
+        throw Error('巴士數據格式異常');
+      }
+      busStops = payload.stops;
+      busRoutes = payload.routes;
+      busSource = src;
+      const totalDirs = busRoutes.reduce((acc, r) => acc + r.d.length, 0);
+      $('busCount').textContent = `${busRoutes.length} 條路線 · ${totalDirs} 個方向／班次`;
+      if (busSelectedRoute) {
+        const refreshed = busRoutes.find(r => r.r === busSelectedRoute.r && r.c === busSelectedRoute.c);
+        if (refreshed) selectBusRoute(refreshed, false);
+      }
+    }
+
+    async function loadBus(forceRefresh = false) {
+      setBusStatus('⏳ 正在載入運輸署九巴／城巴官方數據……');
+      $('busReload').disabled = true;
+      const bust = forceRefresh ? '?t=' + Date.now() : '';
+      try {
+        const [dataRes, meta] = await Promise.all([
+          fetchWithTimeout(BUS_DATA_URL + bust, 25000),
+          fetchWithTimeout(BUS_META_URL + bust, 10000).then(r => r.json()).catch(() => null)
+        ]);
+        const payload = await dataRes.json();
+        ingestBus(payload, 'online');
+        const updatedAt = meta?.updated_at || payload.updated_at || new Date().toLocaleString('zh-HK', { hour12: false });
+        try { localStorage.setItem(BUS_CACHE_KEY, JSON.stringify({ payload, at: updatedAt })); } catch {}
+        setBusStatus('✓ 已載入運輸署九巴／城巴官方車費 · 數據更新時間：' + updatedAt, 'ok');
+      } catch (err) {
+        try {
+          const old = JSON.parse(localStorage.getItem(BUS_CACHE_KEY) || 'null');
+          if (old?.payload) {
+            ingestBus(old.payload, 'cache');
+            setBusStatus('⚠ 無法連線更新，目前使用 ' + old.at + ' 快取車費。報銷前請確認票價。', 'warn');
+          } else {
+            setBusStatus('✕ 巴士車費未能載入：' + err.message + '。' + fileProtocolHint(), 'err');
+          }
+        } catch (e) {
+          setBusStatus('✕ 讀取巴士資料失敗：' + e.message, 'err');
+        }
+      }
+      $('busReload').disabled = false;
+    }
+
+    function filterBusRoutes(rawQuery) {
+      const q = rawQuery.trim().toUpperCase();
+      if (!q) return busRoutes.slice(0, 40);
+      const exact = [];
+      const prefix = [];
+      const contains = [];
+      for (const rt of busRoutes) {
+        const rUp = rt.r.toUpperCase();
+        if (rUp === q) {
+          exact.push(rt);
+        } else if (rUp.startsWith(q)) {
+          prefix.push(rt);
+        } else if (
+          rUp.includes(q)
+          || rt.d.some(d =>
+            (d.oc && d.oc.toUpperCase().includes(q))
+            || (d.dc && d.dc.toUpperCase().includes(q))
+            || (d.oe && d.oe.toUpperCase().includes(q))
+            || (d.de && d.de.toUpperCase().includes(q))
+          )
+        ) {
+          contains.push(rt);
+        }
+      }
+      return [...exact, ...prefix, ...contains].slice(0, 50);
+    }
+
+    function renderBusSuggestions() {
+      const list = $('busSuggest');
+      busFiltered = filterBusRoutes($('busQuery').value);
+      busHighlightIdx = busFiltered.length ? 0 : -1;
+
+      if (!busRoutes.length) {
+        list.innerHTML = '<div class="suggest-empty">巴士數據載入中……</div>';
+        list.classList.add('open');
+        return;
+      }
+      if (!busFiltered.length) {
+        list.innerHTML = '<div class="suggest-empty">找不到符合的九巴／城巴路線</div>';
+        list.classList.add('open');
+        return;
+      }
+
+      list.innerHTML = busFiltered.map((rt, idx) => {
+        const od = routeSummaryOD(rt);
+        const ff = rt.d[0]?.ff;
+        const specialCount = rt.d.filter(d => d.sp === 1).length;
+        const extra = specialCount > 0 ? `<span>含 ${specialCount} 個特別班次</span>` : '';
+        return `
+          <div class="suggest-item${idx === 0 ? ' active' : ''}" data-idx="${idx}" role="option">
+            <div class="route-no">${escapeHtml(rt.r)}</div>
+            <div class="route-meta">
+              <div class="route-od">${escapeHtml(od)}</div>
+              <div class="route-sub">${companyBadgeHtml(rt.c)}${extra}</div>
+            </div>
+            <div class="route-fare">${Number.isFinite(ff) ? formatFare(ff) : ''}</div>
+          </div>`;
+      }).join('');
+      list.classList.add('open');
+
+      list.querySelectorAll('.suggest-item').forEach(el => {
+        el.onmousedown = e => {
+          e.preventDefault();
+          const i = Number(el.dataset.idx);
+          if (busFiltered[i]) selectBusRoute(busFiltered[i], true);
+        };
+      });
+    }
+
+    function closeBusSuggestions() {
+      $('busSuggest').classList.remove('open');
+    }
+
+    function dirOptionLabel(d) {
+      const prefix = d.sp === 1 ? '［特別班次］' : '';
+      return `${prefix}往 ${d.dc}（由 ${d.oc} 開出）`;
+    }
+
+    function selectBusRoute(rt, closeList = true) {
+      busSelectedRoute = rt;
+      $('busQuery').value = rt.r;
+      $('busClear').classList.add('show');
+      if (closeList) closeBusSuggestions();
+
+      $('busSelectedLabel').innerHTML =
+        `<strong style="font-size:17px;margin-right:6px;">${escapeHtml(rt.r)}</strong>`
+        + companyBadgeHtml(rt.c)
+        + `<span class="muted" style="margin-left:8px;">${escapeHtml(routeSummaryOD(rt))}</span>`;
+      $('busSelectedPill').classList.add('show');
+
+      const dirSel = $('busDir');
+      dirSel.replaceChildren();
+      rt.d.forEach((d, idx) => {
+        dirSel.add(new Option(dirOptionLabel(d), String(idx)));
+      });
+      dirSel.disabled = false;
+      busSelectedDirIdx = 0;
+      dirSel.value = '0';
+      updateFlipDirButton();
+      populateBusBoardingStops();
+    }
+
+    function findOppositeDirIdx() {
+      if (!busSelectedRoute || busSelectedDirIdx < 0) return -1;
+      const cur = busSelectedRoute.d[busSelectedDirIdx];
+      if (!cur) return -1;
+      const targetSeq = cur.seq === 1 ? 2 : 1;
+      return busSelectedRoute.d.findIndex(d => d.id === cur.id && d.seq === targetSeq);
+    }
+
+    function updateFlipDirButton() {
+      const opp = findOppositeDirIdx();
+      $('busFlipDir').style.display = opp >= 0 ? 'inline-block' : 'none';
+    }
+
+    function populateBusBoardingStops() {
+      const onSel = $('busOn');
+      const offSel = $('busOff');
+      onSel.replaceChildren(new Option('請選擇上車站', ''));
+      offSel.replaceChildren(new Option('請先選擇上車站', ''));
+      offSel.disabled = true;
+
+      const dir = busSelectedRoute?.d[busSelectedDirIdx];
+      if (!dir) {
+        onSel.disabled = true;
+        renderBusResult();
+        return;
+      }
+
+      const stops = dir.s;
+      stops.forEach((st, i) => {
+        const seq = st[0];
+        const sidx = st[1];
+        const pd = st.length >= 3 ? st[2] : 3;
+        // pd === 1 means drop-off only; also cannot board at very last stop
+        if (pd === 1 || i === stops.length - 1) return;
+        const label = `${seq}. ${stopText(sidx)}`;
+        onSel.add(new Option(label, String(seq)));
+      });
+      onSel.disabled = false;
+      renderBusResult();
+    }
+
+    function populateBusAlightingStops() {
+      const offSel = $('busOff');
+      const prevOff = offSel.value;
+      offSel.replaceChildren(new Option('請選擇落車站', ''));
+
+      const dir = busSelectedRoute?.d[busSelectedDirIdx];
+      const onSeq = Number($('busOn').value);
+      if (!dir || !onSeq) {
+        offSel.disabled = true;
+        renderBusResult();
+        return;
+      }
+
+      let restored = false;
+      for (const st of dir.s) {
+        const seq = st[0];
+        const sidx = st[1];
+        const pd = st.length >= 3 ? st[2] : 3;
+        // Must be strictly after boarding stop and not pick-up only (pd === 2)
+        if (seq <= onSeq || pd === 2) continue;
+        const label = `${seq}. ${stopText(sidx)}`;
+        offSel.add(new Option(label, String(seq)));
+        if (String(seq) === prevOff) restored = true;
+      }
+      offSel.disabled = false;
+      if (restored) offSel.value = prevOff;
+      renderBusResult();
+    }
+
+    function lookupBusFare(dir, onSeq, offSeq) {
+      if (!dir || !onSeq || !offSeq || offSeq <= onSeq) return null;
+      if (dir.f) {
+        let p = null;
+        for (const seg of dir.f) {
+          if (seg[0] <= onSeq) p = seg[1];
+          else break;
+        }
+        return p;
+      }
+      if (dir.f2) {
+        let row = null;
+        for (const rseg of dir.f2) {
+          if (rseg[0] <= onSeq) row = rseg[1];
+          else break;
+        }
+        if (!row) return null;
+        let p = null;
+        for (const cseg of row) {
+          if (cseg[0] <= offSeq) p = cseg[1];
+          else break;
+        }
+        return p;
+      }
+      return null;
+    }
+
+    function getStopBySeq(dir, seq) {
+      return dir?.s.find(st => st[0] === seq) || null;
+    }
+
+    function renderBusResult() {
+      const dir = busSelectedRoute?.d[busSelectedDirIdx];
+      const onSeq = Number($('busOn').value);
+      const offSeq = Number($('busOff').value);
+      $('busBadgeWrap').innerHTML = '';
+
+      if (!busSelectedRoute || !dir) {
+        $('busRoute').textContent = '請先選擇路線及上落車站';
+        $('busFare').textContent = '—';
+        $('busInfo').textContent = '顯示運輸署官方單程成人車費（含分段收費）';
+        $('busCopy').disabled = true;
+        return;
+      }
+
+      const co = companyMeta(busSelectedRoute.c);
+      if (!onSeq || !offSeq) {
+        $('busRoute').textContent = `${busSelectedRoute.r}（${co.name}）· 往 ${dir.dc}`;
+        $('busFare').textContent = '—';
+        $('busInfo').textContent = !onSeq
+          ? `請選擇上車站（全程票價 ${formatFare(dir.ff)}）`
+          : `請選擇落車站（全程票價 ${formatFare(dir.ff)}）`;
+        $('busCopy').disabled = true;
+        return;
+      }
+
+      const onStop = getStopBySeq(dir, onSeq);
+      const offStop = getStopBySeq(dir, offSeq);
+      const fare = lookupBusFare(dir, onSeq, offSeq);
+
+      $('busRoute').textContent =
+        `${busSelectedRoute.r}（${co.name}）：${onStop ? stopText(onStop[1]) : ''} → ${offStop ? stopText(offStop[1]) : ''}`;
+
+      if (!Number.isFinite(fare)) {
+        $('busFare').textContent = '—';
+        $('busInfo').textContent = '此上落車站組合沒有對應官方車費';
+        $('busCopy').disabled = true;
+        return;
+      }
+
+      $('busFare').textContent = formatFare(fare);
+      const isSection = Number.isFinite(dir.ff) && fare < dir.ff - 0.001;
+      const isTwoWay = Boolean(dir.f2);
+
+      if (isSection) {
+        const tag = isTwoWay ? '雙向分段收費' : '分段收費';
+        $('busBadgeWrap').innerHTML = `<span class="tag-section">${tag} · 原全程 ${formatFare(dir.ff)}</span>`;
+      }
+
+      $('busInfo').textContent = isSection && isTwoWay
+        ? '成人雙向分段（落車須拍八達通／分段收費機）· ' + (busSource === 'online' ? '官方數據' : '快取數據')
+        : '成人正價（八達通／現金同價，未計轉乘優惠）· ' + (busSource === 'online' ? '官方數據' : '快取數據');
+
+      $('busCopy').disabled = false;
+    }
+
+    $('busQuery').addEventListener('focus', () => renderBusSuggestions());
+    $('busQuery').addEventListener('input', () => {
+      $('busClear').classList.toggle('show', $('busQuery').value.length > 0);
+      renderBusSuggestions();
+    });
+    $('busQuery').addEventListener('blur', () => setTimeout(closeBusSuggestions, 160));
+    $('busQuery').addEventListener('keydown', e => {
+      const list = $('busSuggest');
+      if (!list.classList.contains('open') || !busFiltered.length) return;
+      if (e.key === 'ArrowDown') {
+        e.preventDefault();
+        busHighlightIdx = Math.min(busHighlightIdx + 1, busFiltered.length - 1);
+      } else if (e.key === 'ArrowUp') {
+        e.preventDefault();
+        busHighlightIdx = Math.max(busHighlightIdx - 1, 0);
+      } else if (e.key === 'Enter') {
+        e.preventDefault();
+        const target = busFiltered[Math.max(0, busHighlightIdx)];
+        if (target) selectBusRoute(target, true);
+        return;
+      } else if (e.key === 'Escape') {
+        closeBusSuggestions();
+        return;
+      } else {
+        return;
+      }
+      list.querySelectorAll('.suggest-item').forEach((el, idx) => {
+        el.classList.toggle('active', idx === busHighlightIdx);
+        if (idx === busHighlightIdx) el.scrollIntoView({ block: 'nearest' });
+      });
+    });
+
+    $('busClear').onclick = () => {
+      $('busQuery').value = '';
+      $('busClear').classList.remove('show');
+      busSelectedRoute = null;
+      busSelectedDirIdx = -1;
+      $('busSelectedPill').classList.remove('show');
+      $('busDir').replaceChildren(new Option('請先輸入並選擇路線', ''));
+      $('busDir').disabled = true;
+      $('busOn').replaceChildren(new Option('請先選擇方向', ''));
+      $('busOn').disabled = true;
+      $('busOff').replaceChildren(new Option('請先選擇上車站', ''));
+      $('busOff').disabled = true;
+      renderBusResult();
+      $('busQuery').focus();
+    };
+
+    $('busDir').addEventListener('change', () => {
+      busSelectedDirIdx = Number($('busDir').value);
+      updateFlipDirButton();
+      populateBusBoardingStops();
+    });
+
+    $('busFlipDir').onclick = () => {
+      const opp = findOppositeDirIdx();
+      if (opp >= 0) {
+        busSelectedDirIdx = opp;
+        $('busDir').value = String(opp);
+        updateFlipDirButton();
+        populateBusBoardingStops();
+      }
+    };
+
+    $('busOn').addEventListener('change', populateBusAlightingStops);
+    $('busOff').addEventListener('change', renderBusResult);
+    $('busReload').onclick = () => loadBus(true);
+
+    $('busCopy').onclick = () => {
+      const dir = busSelectedRoute?.d[busSelectedDirIdx];
+      const v = lookupBusFare(dir, Number($('busOn').value), Number($('busOff').value));
+      if (Number.isFinite(v)) copyText(formatFare(v), $('busCopy'));
+    };
+
+    loadMtr(false);
   </script>
 </body>
 </html>

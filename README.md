@@ -1,28 +1,36 @@
-# 🚇 港鐵車費快查（MTR Fare Checker）
+# 🚇🚌 香港交通車費快查（港鐵・九巴・城巴）
 
-輕量級港鐵官方車費查詢網頁工具，專為公司交通費報銷（Claim）而設，支援 **GitHub Pages** 直接開啟使用，並透過 **GitHub Actions** 每日自動由港鐵開放數據同步最新票價。
+輕量級香港公共交通官方車費查詢網頁工具，專為公司交通費報銷（Claim）而設，支援 **GitHub Pages** 直接開啟使用，並透過 **GitHub Actions** 每日自動由港鐵及運輸署開放數據同步最新票價。
 
 ## 功能特色
 
-- **開連結即用**：純靜態網頁，無須安裝任何軟件、亦無須啟動本機 PowerShell / `.bat`。
-- **英文排序雙語站名**：起點及終點站選單按英文字母排序並附中文站名，支援一鍵互換起終點。
-- **成人八達通 / 單程票切換**：顯示及一鍵複製兩位小數金額（例如 `$12.50`）。
-- **每日自動同步官方票價**：GitHub Actions 每日香港時間 06:00 自動檢查港鐵官方 CSV，如有更新會自動提交並重新發佈網頁。
-- **離線快取提示**：無法連線時會自動改用瀏覽器快取，並清楚標示快取日期作提醒。
+- **🚇 港鐵 MTR 查價**：英文排序雙語站名選單、一鍵互換起終點、成人八達通 / 單程票切換。
+- **🚌 九巴／城巴單程查價**：
+  - 輸入路線號碼（或地點）即時篩選，支援常規班次及特別班次。
+  - **過海聯營線合併顯示**（例如 `101`、`104`、`112`、`905` 等統一顯示為「九巴／城巴聯營」，不會重複出現）。
+  - 選擇方向及上落車站，自動計算官方單程成人車費（含單向及雙向分段收費，並清楚標示原全程票價）。
+  - 亦順帶涵蓋龍運（LWB）及龍運／城巴聯營路線。
+- **一鍵複製金額**：顯示及複製兩位小數金額（例如 `$12.90`）。
+- **每日自動同步官方數據**：GitHub Actions 每日香港時間 06:00 自動由港鐵官網及運輸署 DATA.GOV.HK 同步最新票價；有變動時自動提交並重新發佈網頁。
+- **離線快取提醒**：無法連線時會改用瀏覽器快取並標示快取日期。
 
 ## 專案結構
 
 ```text
 .
-├── index.html                        # 網頁主頁
+├── index.html                        # 網頁主頁（港鐵 + 九巴／城巴雙分頁）
 ├── data/
 │   ├── mtr_lines_fares.csv           # 港鐵官方車費 CSV
-│   └── meta.json                     # 數據更新時間及校驗資訊
+│   ├── meta.json                     # 港鐵數據更新時間及校驗資訊
+│   ├── bus_fares.json                # 運輸署九巴／城巴／聯營無損壓縮車費 JSON
+│   └── bus_meta.json                 # 巴士數據更新時間、數量及校驗資訊
+├── scripts/
+│   └── update_bus_fares.py           # 運輸署 XML 下載及無損壓縮腳本（GitHub Actions 用）
 ├── .github/
 │   └── workflows/
 │       ├── deploy-pages.yml          # 自動部署至 GitHub Pages
-│       └── update-fares.yml          # 每日同步港鐵官方票價並觸發部署
-├── .nojekyll                         # 停用 Jekyll 處理以加速部署
+│       └── update-fares.yml          # 每日同步港鐵 + 巴士官方票價並觸發部署
+├── .nojekyll
 ├── .gitignore
 ├── LICENSE
 └── README.md
@@ -30,46 +38,25 @@
 
 ## 上載至 GitHub 及啟用 GitHub Pages 步驟
 
-### 1. 建立 GitHub Repository 並推送檔案
-
-在 GitHub 建立一個新的公開（Public）Repository（例如 `mtr-fare-checker`），預設分支為 `main`，然後在本機此資料夾執行：
-
-```bash
-git init -b main
-git add .
-git commit -m "Initial commit: MTR Fare Checker for GitHub Pages"
-git remote add origin https://github.com/<你的用戶名>/<你的Repo名稱>.git
-git push -u origin main
-```
-
-> 亦可直接在 GitHub 網頁版使用 **Add file → Upload files** 上載整個資料夾內容（留意需要一併上載隱藏資料夾 `.github` 及 `.nojekyll`）。
-
-### 2. 開啟 GitHub Pages
-
-1. 進入 Repository 的 **Settings** → 左側選單 **Pages**。
-2. 在 **Build and deployment → Source** 選擇 **GitHub Actions**。
-3. 到上方 **Actions** 分頁，點選 **Deploy to GitHub Pages** → **Run workflow**（或日後每次推送至 `main` 都會自動部署）。
-4. 完成後即可經以下網址開啟使用：
-   ```text
-   https://<你的用戶名>.github.io/<你的Repo名稱>/
+1. **推送至 GitHub Repository**（建議 Public，分支為 `main`）：
+   ```bash
+   git init -b main
+   git add .
+   git commit -m "Add MTR + KMB/Citybus fare checker"
+   git remote add origin https://github.com/<你的用戶名>/<你的Repo名稱>.git
+   git push -u origin main
    ```
+   > 如用 GitHub 網頁版手動上載，請留意 `.github/workflows/*.yml` 需透過 **Add file → Create new file** 建立或更新（網頁拖拉上載會略過 `.` 開頭檔案）。
 
-### 3. 手動觸發票價更新（可選）
+2. **開啟 GitHub Pages**：
+   - 進入 **Settings → Pages → Build and deployment → Source** 選擇 **GitHub Actions**。
+   - 在 **Actions → Deploy to GitHub Pages** 確認已部署成功即可使用。
 
-除每日香港時間早上 06:00 自動檢查外，你亦可隨時在 **Actions** → **Update MTR Fares** 點選 **Run workflow** 手動向港鐵官網拉取最新車費 CSV。
-
-## 本機預覽
-
-由於瀏覽器安全限制，直接雙擊 `index.html`（`file://`）無法 `fetch` CSV 檔案。如需在本機預覽，可在專案根目錄啟動任何簡易 HTTP 伺服器：
-
-```bash
-python -m http.server 8000
-```
-
-然後用瀏覽器開啟 `http://localhost:8000`。
+3. **手動觸發票價更新（可選）**：
+   - 隨時可在 **Actions → Update MTR & Bus Fares → Run workflow** 手動同步港鐵及運輸署最新票價。
 
 ## 數據來源與免責聲明
 
-- 數據來源：[港鐵官方開放數據 — 車費 CSV](https://opendata.mtr.com.hk/data/mtr_lines_fares.csv)
-- 本工具未計算個別優惠、免費轉乘及其他特別票務安排，亦不包括機場快綫及輕鐵。
-- 實際報銷金額請以港鐵官方公佈為準。
+- 港鐵車費：[港鐵官方開放數據 — 車費 CSV](https://opendata.mtr.com.hk/data/mtr_lines_fares.csv)
+- 巴士車費：[運輸署 DATA.GOV.HK — 公共交通路線及車費資料（XML）](https://data.gov.hk/tc-data/dataset/hk-td-act_i1-public-transport-route-and-fare-information-xml)
+- 本工具僅計算單程成人正價及官方分段收費；未計算轉乘優惠、多程合計、機場快綫、輕鐵及個別推廣優惠。實際報銷金額請以官方公佈為準。
