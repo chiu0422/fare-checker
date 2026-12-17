@@ -1,4 +1,4 @@
-name: Update MTR Fares
+name: Update MTR & Bus Fares
 
 on:
   schedule:
@@ -12,15 +12,15 @@ jobs:
     permissions:
       contents: write
     outputs:
-      changed: ${{ steps.sync.outputs.changed }}
+      changed: ${{ steps.commit.outputs.changed }}
       sha: ${{ steps.commit.outputs.sha }}
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Download and validate official MTR fares CSV
-        id: sync
+      - name: Sync official MTR fares CSV
+        id: sync_mtr
         shell: bash
         run: |
           set -euo pipefail
@@ -105,31 +105,38 @@ jobs:
               with open(meta_path, "w", encoding="utf-8", newline="\n") as f:
                   json.dump(meta, f, ensure_ascii=False, indent=2)
                   f.write("\n")
-              print(f"Updated fares ({valid_rows} rows, sha256={new_hash[:12]}).")
+              print(f"Updated MTR fares ({valid_rows} rows, sha256={new_hash[:12]}).")
           else:
-              print("No fare changes detected.")
+              print("No MTR fare changes detected.")
 
           with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as out:
-              out.write(f"changed={'true' if changed else 'false'}\n")
+              out.write(f"mtr_changed={'true' if changed else 'false'}\n")
           PY
+
+      - name: Sync official TD KMB/Citybus fares
+        id: sync_bus
+        shell: bash
+        run: python3 scripts/update_bus_fares.py
 
       - name: Commit and push updated fares
         id: commit
-        if: steps.sync.outputs.changed == 'true'
+        if: steps.sync_mtr.outputs.mtr_changed == 'true' || steps.sync_bus.outputs.bus_changed == 'true'
         shell: bash
         run: |
           set -euo pipefail
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/mtr_lines_fares.csv data/meta.json
+          git add data/mtr_lines_fares.csv data/meta.json data/bus_fares.json data/bus_meta.json
           if git diff --cached --quiet; then
             echo "No staged changes to commit."
+            echo "changed=false" >> "$GITHUB_OUTPUT"
           else
             DATE_HKT=$(TZ=Asia/Hong_Kong date '+%Y-%m-%d')
-            git commit -m "chore(data): update MTR fares (${DATE_HKT})"
+            git commit -m "chore(data): update MTR/Bus fares (${DATE_HKT})"
             git push
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+            echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
           fi
-          echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
 
   deploy:
     needs: update
